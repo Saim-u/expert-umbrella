@@ -35,6 +35,8 @@ evaluation/report.json
 
 # Generated data and indexes (keep directory placeholders)
 vectorstore/*
+vectorstore/chroma.sqlite3
+vectorstore/*/
 !vectorstore/.gitkeep
 data/uploads/*
 !data/uploads/.gitkeep

@@ -147,6 +147,23 @@ pytest tests/test_ingest.py -v
 
 The smoke test uses the first supported file placed in `data/samples/`.
 
+## 🧠 Embeddings & Vector Store
+
+- Embedding model: `sentence-transformers/all-MiniLM-L6-v2`
+- Embedding size: 384 dimensions, normalized for cosine similarity
+- Vector store: ChromaDB `PersistentClient` writing to `./vectorstore/`
+- Collection: `documents` (configurable via `CHROMA_COLLECTION`)
+- Idempotent re-ingestion: existing chunks for a filename are replaced, then written with `upsert()`, so re-ingesting a file does not duplicate its data
+
+### Testing embeddings and storage
+
+```bash
+python scripts/test_vectorstore.py
+pytest tests/test_vectorstore.py -v
+```
+
+The smoke test resets the store (interactive prompt or `--force`), ingests the first supported file in `data/samples/`, runs sample similarity queries, verifies idempotency, and tests deletion.
+
 ## 📊 Evaluation Results (coming soon)
 
 Phase 7 will evaluate retrieval and answer quality with Ragas:
