@@ -1,0 +1,85 @@
+"""Typed application settings loaded from environment variables and `.env`."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from pydantic import Field, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+PROJECT_ROOT: Path = Path(__file__).resolve().parents[1]
+
+
+class Settings(BaseSettings):
+    """Runtime configuration for the DocuChat backend."""
+
+    model_config = SettingsConfigDict(
+        env_file=PROJECT_ROOT / ".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
+    # LLM
+    groq_api_key: str = ""
+    use_ollama: bool = False
+    llm_model: str = "llama-3.3-70b-versatile"
+    ollama_model: str = "llama3.2"
+    ollama_base_url: str = "http://localhost:11434"
+
+    # Embeddings
+    embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    reranker_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+
+    # Chunking
+    chunk_size: int = Field(default=512, gt=0)
+    chunk_overlap: int = Field(default=64, ge=0)
+
+    # Retrieval
+    top_k_retrieve: int = Field(default=5, ge=1)
+    top_k_rerank: int = Field(default=3, ge=1)
+
+    # Chroma
+    chroma_persist_dir: str = "./vectorstore"
+    chroma_collection: str = "documents"
+
+    # Paths
+    upload_dir: str = "./data/uploads"
+
+    @model_validator(mode="after")
+    def _validate_settings(self) -> Settings:
+        """Reject chunking and retrieval combinations that cannot work."""
+        if self.chunk_overlap >= self.chunk_size:
+            raise ValueError("chunk_overlap must be smaller than chunk_size")
+        if self.top_k_rerank > self.top_k_retrieve:
+            raise ValueError("top_k_rerank must be less than or equal to top_k_retrieve")
+        return self
+
+    @property
+    def llm_provider(self) -> str:
+        """Name of the active LLM backend."""
+        return "ollama" if self.use_ollama else "groq"
+
+    @property
+    def groq_key_configured(self) -> bool:
+        """Whether a non-empty Groq API key is configured."""
+        return bool(self.groq_api_key.strip())
+
+    @property
+    def chroma_path(self) -> Path:
+        """Absolute path to the persistent ChromaDB directory."""
+        return self._resolve_path(self.chroma_persist_dir)
+
+    @property
+    def upload_path(self) -> Path:
+        """Absolute path to the uploads directory."""
+        return self._resolve_path(self.upload_dir)
+
+    @staticmethod
+    def _resolve_path(raw: str) -> Path:
+        """Resolve a configured path against the project root when relative."""
+        path = Path(raw).expanduser()
+        return path if path.is_absolute() else (PROJECT_ROOT / path).resolve()
+
+
+settings = Settings()

@@ -1,0 +1,31 @@
+# Backend
+fastapi==0.162.0
+uvicorn[standard]==0.54.0
+python-multipart==0.0.33
+pydantic==2.14.2
+pydantic-settings==2.16.2
+
+# Document loading
+pypdf==6.21.4
+python-docx==1.2.0
+
+# Embeddings + vector store
+sentence-transformers==6.2.0
+chromadb==1.5.9
+
+# LLM
+groq==1.7.0
+ollama==0.6.3            # optional, for local fallback
+
+# Frontend
+streamlit==1.66.1
+requests==2.34.2
+
+# Testing & eval
+pytest==9.2.0
+httpx==0.28.1
+ragas==0.4.3
+datasets==5.1.0
+
+# Utilities
+python-dotenv==1.2.4
