@@ -108,6 +108,45 @@ On Windows, use `Copy-Item .env.example .env` in place of `cp`. Expected output 
 
 > **Note:** `backend/main.py` is a placeholder until Phase 5. Once the API exists, start it with `uvicorn backend.main:app --reload`; the UI will run with `streamlit run frontend/app.py`.
 
+## 📥 Ingestion Pipeline
+
+Phase 2 provides a text-only ingestion pipeline. It performs no embedding, vector-store, or LLM work.
+
+### Supported formats
+
+| Format | Loader | Page behavior |
+| --- | --- | --- |
+| PDF | `pypdf` | One page per PDF page (1-indexed). Pages with fewer than 20 extractable characters are skipped and reported as warnings. |
+| DOCX | `python-docx` | The whole document is treated as page 1, with paragraph breaks preserved. |
+| TXT | built-in | The whole file is treated as page 1; UTF-8 with a Latin-1 fallback. |
+
+### Chunking strategy
+
+- `RecursiveCharacterTextSplitter` from `langchain-text-splitters`
+- Chunk size: `512` characters (configurable via `CHUNK_SIZE`)
+- Chunk overlap: `64` characters (configurable via `CHUNK_OVERLAP`)
+- Separators: paragraph, line, sentence, word, then character
+- Empty chunks are dropped and each chunk's text is stripped
+
+### Chunk metadata
+
+Every chunk preserves:
+
+- `chunk_id` — UUID4
+- `filename`
+- `page` — 1-indexed
+- `char_start` / `char_end` — character offsets within the page text
+- `chunk_index` — sequential index across the whole document
+
+### Testing ingestion
+
+```bash
+python scripts/test_chunking.py
+pytest tests/test_ingest.py -v
+```
+
+The smoke test uses the first supported file placed in `data/samples/`.
+
 ## 📊 Evaluation Results (coming soon)
 
 Phase 7 will evaluate retrieval and answer quality with Ragas:

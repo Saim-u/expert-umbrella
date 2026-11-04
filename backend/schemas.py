@@ -43,3 +43,25 @@ class HealthResponse(BaseModel):
     status: str = Field(default="ok", description="Service status, e.g. 'ok'.")
     total_chunks: int = Field(..., ge=0, description="Number of chunks currently stored.")
     llm_provider: str = Field(..., description="Active LLM provider: 'groq' or 'ollama'.")
+
+
+class Chunk(BaseModel):
+    """A text chunk with source metadata, ready for embedding."""
+
+    chunk_id: str = Field(..., description="Unique identifier (UUID4) for this chunk.")
+    text: str = Field(..., min_length=1, description="Chunk text with surrounding whitespace removed.")
+    filename: str = Field(..., description="Source document filename.")
+    page: int = Field(..., ge=1, description="1-based page number within the source document.")
+    char_start: int = Field(..., ge=0, description="Start character offset within the page text.")
+    char_end: int = Field(..., ge=0, description="End character offset within the page text.")
+    chunk_index: int = Field(..., ge=0, description="Sequential chunk index across the whole document.")
+
+
+class IngestionResult(BaseModel):
+    """Outcome of ingesting a single document."""
+
+    filename: str = Field(..., description="Source document filename.")
+    num_pages: int = Field(..., ge=0, description="Number of pages read from the document.")
+    num_chunks: int = Field(..., ge=0, description="Number of chunks produced.")
+    chunks: list[Chunk] = Field(default_factory=list, description="Chunks ready for embedding.")
+    warnings: list[str] = Field(default_factory=list, description="Non-fatal ingestion warnings.")
