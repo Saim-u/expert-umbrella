@@ -164,6 +164,21 @@ pytest tests/test_vectorstore.py -v
 
 The smoke test resets the store (interactive prompt or `--force`), ingests the first supported file in `data/samples/`, runs sample similarity queries, verifies idempotency, and tests deletion.
 
+## 🔍 Retrieval & RAG Core
+
+- Two-stage retrieval: embed → Chroma top-5 → cross-encoder re-rank → top-3
+- LLM: Groq llama-3.3-70b-versatile (default) or Ollama llama3.2 (fallback)
+- Strict RAG prompt + "I don't know" fallback for missing info
+- Citations: filename + page returned per source
+- Streaming: emits sources → tokens → done events
+
+### Testing retrieval & RAG
+
+```bash
+python scripts/test_rag.py
+pytest tests/test_retriever.py tests/test_llm.py tests/test_rag_pipeline.py -v
+```
+
 ## 📊 Evaluation Results (coming soon)
 
 Phase 7 will evaluate retrieval and answer quality with Ragas:
