@@ -45,6 +45,35 @@ class HealthResponse(BaseModel):
     llm_provider: str = Field(..., description="Active LLM provider: 'groq' or 'ollama'.")
 
 
+class DocumentInfo(BaseModel):
+    """Metadata and statistics for an ingested document."""
+
+    filename: str = Field(..., description="Source document filename.")
+    chunk_count: int = Field(..., ge=0, description="Number of chunks stored for this document.")
+
+
+class DocumentsResponse(BaseModel):
+    """List of all ingested documents."""
+
+    documents: list[DocumentInfo] = Field(default_factory=list, description="List of document metadata.")
+    total_chunks: int = Field(..., ge=0, description="Total number of chunks across all documents.")
+
+
+class DeleteResponse(BaseModel):
+    """Outcome of deleting a document."""
+
+    filename: str = Field(..., description="Filename of the deleted document.")
+    deleted_chunks: int = Field(..., ge=0, description="Number of chunks removed.")
+    status: str = Field(default="deleted", description="Outcome status.")
+
+
+class ErrorResponse(BaseModel):
+    """Standard error payload."""
+
+    detail: str = Field(..., description="Human-readable error message.")
+    code: str | None = Field(default=None, description="Optional internal error code.")
+
+
 class Chunk(BaseModel):
     """A text chunk with source metadata, ready for embedding."""
 

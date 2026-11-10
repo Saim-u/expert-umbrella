@@ -139,6 +139,19 @@ class VectorStore:
         logger.info("Deleted %d chunks for '%s'", len(ids), filename)
         return len(ids)
 
+    def count_by_filename(self, filename: str) -> int:
+        """Return the number of chunks stored for a specific filename."""
+        result = self._collection.get(where={"filename": filename}, include=[])
+        ids = result.get("ids") or []
+        return len(ids)
+
+    def list_documents(self) -> list[dict[str, Any]]:
+        """Return a list of document info dicts (filename and chunk_count)."""
+        return [
+            {"filename": f, "chunk_count": self.count_by_filename(f)}
+            for f in self.list_filenames()
+        ]
+
     def list_filenames(self) -> list[str]:
         """Return the unique filenames currently stored, sorted alphabetically."""
         result = self._collection.get(include=["metadatas"])

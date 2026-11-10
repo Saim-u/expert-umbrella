@@ -43,6 +43,12 @@ class Settings(BaseSettings):
     chroma_persist_dir: str = "./vectorstore"
     chroma_collection: str = "documents"
 
+    # API
+    max_upload_mb: int = 25
+    api_title: str = "DocuChat API"
+    api_version: str = "1.0.0"
+    cors_origins: str = "*"
+
     # Paths
     upload_dir: str = "./data/uploads"
 
@@ -54,6 +60,20 @@ class Settings(BaseSettings):
         if self.top_k_rerank > self.top_k_retrieve:
             raise ValueError("top_k_rerank must be less than or equal to top_k_retrieve")
         return self
+
+    @property
+    def max_upload_bytes(self) -> int:
+        """Maximum allowed upload size in bytes."""
+        return self.max_upload_mb * 1024 * 1024
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        """Parse the CORS origins string into a list of origins."""
+        return (
+            ["*"]
+            if self.cors_origins.strip() == "*"
+            else [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        )
 
     @property
     def llm_provider(self) -> str:

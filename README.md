@@ -51,6 +51,25 @@ _Diagram will be finalized in Phase 7._
 | Testing | pytest + httpx | Unit and API tests |
 | Deployment | Render + Hugging Face Spaces | Hosting without Docker |
 
+## 🌐 API Reference
+
+| Method | Path | Body | Returns | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/` | — | JSON | Welcome/info |
+| GET | `/health` | — | HealthResponse | Status + chunks + provider |
+| POST | `/upload` | multipart file | UploadResponse | .pdf/.docx/.txt, <=25MB |
+| GET | `/documents` | — | DocumentsResponse | All ingested files + chunk counts |
+| DELETE | `/documents/{filename}` | — | DeleteResponse | Remove file's chunks |
+| POST | `/ask` | `QuestionRequest` | AnswerResponse | Non-streaming |
+| POST | `/ask/stream` | `QuestionRequest` | SSE `text/event-stream` | Streaming |
+
+### Running the API
+
+```bash
+uvicorn backend.main:app --reload --port 8000
+# open http://127.0.0.1:8000/docs
+```
+
 ## 📦 Installation
 
 **Prerequisites:** Python 3.11+, `pip`, and a free [Groq API key](https://console.groq.com). Ollama is optional.
