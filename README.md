@@ -198,6 +198,30 @@ python scripts/test_rag.py
 pytest tests/test_retriever.py tests/test_llm.py tests/test_rag_pipeline.py -v
 ```
 
+## 💬 Frontend (Streamlit)
+
+The Streamlit UI communicates with the FastAPI backend over HTTP, supporting real-time chat streaming via Server-Sent Events (SSE), document uploading, document management, and collapsible source citations.
+
+### Running the Frontend & Backend
+
+Open two terminal windows:
+
+```bash
+# Terminal 1: Start FastAPI backend
+uvicorn backend.main:app --reload --port 8000
+```
+
+```bash
+# Terminal 2: Start Streamlit frontend
+streamlit run frontend/app.py
+```
+
+- Default backend URL: `http://127.0.0.1:8000` (can be overridden via `API_BASE_URL` environment variable).
+- Open browser at `http://localhost:8501`.
+
+![DocuChat UI](docs/screenshot.png)
+*(Add screenshot after first successful run)*
+
 ## 📊 Evaluation Results (coming soon)
 
 Phase 7 will evaluate retrieval and answer quality with Ragas:
@@ -220,7 +244,7 @@ python scripts/verify_setup.py
 
 ## ⚠️ Known Limitations
 
-- Ingestion, embeddings, retrieval, and the UI are **not implemented yet** (Phases 2–6).
+- Ingestion, embeddings, retrieval, and UI are fully implemented (Phases 1–6). Evaluation (Phase 7) remains.
 - Scanned/image-only PDFs would require OCR, which is not planned for the initial release.
 - Answer quality depends on document quality and the configured chunk size.
 - Groq free-tier rate limits apply; Ollama is a slower local fallback.
