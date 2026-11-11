@@ -99,7 +99,7 @@ def test_api():
             # Read first chunk
             line = next(resp.iter_lines())
             if line:
-                assert line.startswith(b"data: ")
+                assert line.startswith("data: ")
             print("[PASS]")
         else:
             print(f"[SKIP] (Status {resp.status_code})")
