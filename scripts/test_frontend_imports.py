@@ -16,7 +16,6 @@ def test_syntax():
         src = path.read_text(encoding="utf-8")
         ast.parse(src)
         print("[PASS] frontend/app.py syntax OK")
-        sys.exit(0)
     except SyntaxError as e:
         print(f"[FAIL] Syntax error in frontend/app.py: {e}")
         sys.exit(1)
