@@ -156,7 +156,7 @@ class LLMClient:
         prompt: str,
         system: str | None = None,
         temperature: float = 0.0,
-        max_tokens: int = 1024,
+        max_tokens: int = 768,
     ) -> Generator[str, None, None]:
         """Stream response tokens as they arrive."""
         client = self._get_client()
