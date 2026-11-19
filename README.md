@@ -1,10 +1,16 @@
-# DocuChat — Intelligent RAG Chatbot
+# 📚 DocuChat — RAG Chatbot on Your Documents
 
-![Python](https://img.shields.io/badge/python-3.11+-blue.svg)
-![License](https://img.shields.io/badge/license-MIT-green.svg)
-![Status](https://img.shields.io/badge/status-portfolio--ready-brightgreen.svg)
+[![Live Demo](https://img.shields.io/badge/🚀_Live_Demo-Click_Here-brightgreen?style=for-the-badge)](https://expert-umbrella-gwybrtmxtegekh6rzlbrc7.streamlit.app/)
+[![Python](https://img.shields.io/badge/python-3.10+-blue?style=for-the-badge&logo=python)]()
+[![License](https://img.shields.io/badge/license-MIT-green?style=for-the-badge)]()
 
-DocuChat is a high-performance RAG (Retrieval-Augmented Generation) application designed for interactive querying of private documents. It enables users to chat with their PDFs, DOCX, and TXT files, providing grounded, cited responses powered by LLMs.
+> 💬 Ask questions about your PDFs, DOCX, or TXT files and get grounded answers with source citations.
+
+## 🎯 Problem & Solution
+
+**Problem:** Personal documents (PDF, DOCX) se specific information dhoondna time-consuming aur mushkil hota hai.
+
+**Solution:** DocuChat ek RAG (Retrieval-Augmented Generation) based chatbot hai jo aapke documents ko ingest karke unke content ke basis par accurate, cited answers deta hai. Yeh hallucination ko rokta hai aur source citations ke saath verified information deta hai.
 
 ![DocuChat UI](docs/screenshot.png)
 
