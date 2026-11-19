@@ -29,16 +29,16 @@ def inject_premium_css():
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
         
         :root {
-            --primary: #0EA5E9; /* Sky Blue */
+            --primary: #0EA5E9;
             --primary-hover: #0284C7;
-            --accent: #F59E0B; /* Amber */
-            --bg: #F8FAFC; /* Cloudy White */
-            --sidebar-bg: #F1F5F9;
+            --accent: #F59E0B;
+            --bg: #F8FAFC;
             --text-main: #0F172A;
-            --text-muted: #64748B;
-            --border: #E2E8F0;
+            --sidebar-bg: #F1F5F9;
             --bubble-user: #E0F2FE;
             --bubble-assistant: #FFFFFF;
+            --text-muted: #64748B;
+            --border: #E2E8F0;
         }
 
         html, body, [class*="css"] {
@@ -47,9 +47,11 @@ def inject_premium_css():
             color: var(--text-main) !important;
         }
 
-        /* Hide Streamlit Chrome */
-        #MainMenu, footer, header { visibility: hidden !important; }
-        .block-container { padding-top: 2rem !important; max-width: 900px !important; margin: 0 auto !important; }
+        /* Chrome & Sidebar Visibility */
+        #MainMenu {visibility: hidden;} footer {visibility: hidden;}
+        [data-testid="stSidebar"] { display: block !important; visibility: visible !important; }
+        [data-testid="collapsedControl"] { display: block !important; visibility: visible !important; }
+        .block-container { max-width: 1000px !important; margin: 0 auto !important; padding-top: 2rem !important; }
 
         /* Sidebar */
         [data-testid="stSidebar"] {
