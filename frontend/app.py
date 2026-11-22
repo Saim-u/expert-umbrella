@@ -14,15 +14,46 @@ from backend.config import settings
 from backend.rag_pipeline import get_pipeline
 from backend.vectorstore import get_vectorstore, ingest_and_store
 
-st.set_page_config(page_title="DocuChat", page_icon="📚", layout="wide")
+# --- Page Config ---
+st.set_page_config(
+    page_title="DocuChat",
+    page_icon=":material/description:",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
 
+# --- Minimal CSS (Layout Only) ---
+st.markdown(
+    """
+<style>
+    /* Fix layout width and padding */
+    .block-container {
+        max-width: 900px !important;
+        padding-top: 2rem !important;
+        padding-bottom: 2rem !important;
+        margin: 0 auto !important;
+    }
+    /* Ensure sidebar toggle is visible */
+    [data-testid="collapsedControl"] {
+        display: block !important;
+    }
+    /* Clean up chat input area */
+    [data-testid="stChatInput"] {
+        border-radius: 8px !important;
+    }
+</style>
+""",
+    unsafe_allow_html=True,
+)
+
+# --- Session State ---
 if "messages" not in st.session_state:
     st.session_state.messages = []
-
 if "uploader_nonce" not in st.session_state:
     st.session_state.uploader_nonce = 0
 
 
+# --- Helper Functions ---
 def provider_label() -> str:
     return "Ollama" if settings.use_ollama else "Groq"
 
@@ -40,11 +71,6 @@ def render_flash() -> None:
         st.success(message)
     else:
         st.error(message)
-
-
-def document_icon_label(filename: str) -> str:
-    suffix = Path(filename).suffix.lstrip(".").upper()
-    return (suffix or "DOC")[:4]
 
 
 def list_documents() -> list[dict[str, Any]]:
@@ -97,7 +123,7 @@ def stream_answer(question: str) -> Iterator[dict[str, Any]]:
 
 
 def render_sources(sources: list[dict[str, Any]]) -> None:
-    with st.expander(f"Sources · {len(sources)}", icon=":material/attach_file:"):
+    with st.expander("Sources", icon=":material/attach_file:"):
         for index, source in enumerate(sources, start=1):
             filename = Path(str(source.get("filename", "document"))).name
             page = source.get("page", "—")
@@ -106,14 +132,16 @@ def render_sources(sources: list[dict[str, Any]]) -> None:
             st.caption(snippet)
 
 
+# --- Data Fetching ---
 documents = list_documents()
 total_chunks = sum(int(doc.get("chunk_count", 0)) for doc in documents)
 llm_ready = settings.use_ollama or settings.groq_key_configured
 
-# SIDEBAR
+# --- SIDEBAR ---
 with st.sidebar:
-    st.title("📚 DocuChat")
+    st.title("DocuChat", anchor=False)
     st.caption("Document intelligence")
+
     if llm_ready:
         st.success(f"System ready · {provider_label()}")
     else:
@@ -126,7 +154,7 @@ with st.sidebar:
     render_flash()
 
     st.divider()
-    if st.button("➕ New chat", width="stretch"):
+    if st.button("New chat", icon=":material/add:", width="stretch"):
         st.session_state.messages = []
         st.rerun()
 
@@ -140,7 +168,7 @@ with st.sidebar:
         max_upload_size=settings.max_upload_mb,
         key=f"uploader-{st.session_state.uploader_nonce}",
     )
-    if uploaded and st.button("Process", type="primary", width="stretch"):
+    if uploaded and st.button("Process", icon=":material/settings:", type="primary", width="stretch"):
         with st.spinner("Chunking and embedding…"):
             success, message, warnings = ingest_upload(uploaded)
         set_flash("success" if success else "error", message)
@@ -160,7 +188,7 @@ with st.sidebar:
             name_col, action_col = st.columns([5, 1])
             with name_col:
                 st.write(filename)
-                st.caption(f"{chunk_count} chunk{'s' if chunk_count != 1 else ''} · {document_icon_label(filename)}")
+                st.caption(f"{chunk_count} chunk{'s' if chunk_count != 1 else ''}")
             with action_col:
                 if st.button(
                     "Delete",
@@ -171,11 +199,11 @@ with st.sidebar:
                     delete_document(filename)
                     st.rerun()
 
-# MAIN AREA
+# --- MAIN AREA ---
 prompt: str | None = None
 
 if not st.session_state.messages:
-    st.title("Ask anything about your documents")
+    st.title("Ask anything about your documents", anchor=False)
     st.write(
         "Upload a PDF, DOCX, or TXT file and get grounded answers with clear, page-level citations."
     )
@@ -186,11 +214,11 @@ if not st.session_state.messages:
     st.write("")  # spacer
 
     col1, col2, col3 = st.columns(3)
-    if col1.button("📄 Summarize document", width="stretch"):
+    if col1.button("Summarize document", icon=":material/description:", width="stretch"):
         prompt = "Summarize document"
-    if col2.button("🔍 Key takeaways", width="stretch"):
+    if col2.button("Key takeaways", icon=":material/lightbulb:", width="stretch"):
         prompt = "Key takeaways"
-    if col3.button("📅 Important dates", width="stretch"):
+    if col3.button("Important dates", icon=":material/calendar_today:", width="stretch"):
         prompt = "Important dates"
 else:
     for message in st.session_state.messages:
