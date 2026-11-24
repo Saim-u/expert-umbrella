@@ -17,29 +17,65 @@ from backend.vectorstore import get_vectorstore, ingest_and_store
 # --- Page Config ---
 st.set_page_config(
     page_title="DocuChat",
-    page_icon=":material/description:",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-# --- Minimal CSS (Layout Only) ---
+# --- Theme & UI Styling ---
 st.markdown(
     """
 <style>
-    /* Fix layout width and padding */
+    /* 1. Layout & Spacing */
     .block-container {
         max-width: 900px !important;
-        padding-top: 2rem !important;
-        padding-bottom: 2rem !important;
+        padding-top: 3rem !important;
         margin: 0 auto !important;
     }
-    /* Ensure sidebar toggle is visible */
-    [data-testid="collapsedControl"] {
-        display: block !important;
+
+    /* 2. Hide the ugly default chat avatars (Red/Orange squares) */
+    [data-testid="stChatMessageAvatarUser"], 
+    [data-testid="stChatMessageAvatarAssistant"] {
+        display: none !important;
     }
-    /* Clean up chat input area */
-    [data-testid="stChatInput"] {
-        border-radius: 8px !important;
+
+    /* 3. Style Chat Bubbles */
+    [data-testid="stChatMessage"] {
+        background-color: transparent !important;
+        padding: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        margin-bottom: 1.5rem !important;
+    }
+
+    [data-testid="stChatMessageContent"] {
+        background-color: #FFFFFF !important;
+        border: 1px solid #E2E8F0 !important;
+        border-radius: 12px !important;
+        padding: 1.25rem !important;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05) !important;
+    }
+
+    /* User message distinct style */
+    [data-testid="stChatMessageUser"] [data-testid="stChatMessageContent"] {
+        background-color: #E0F2FE !important; /* Light Sky Blue */
+        border-color: #BAE6FD !important;
+    }
+
+    /* 4. Fix Button Icon Colors (Remove red/orange weirdness) */
+    .stButton button span[data-testid="stIconMaterial"] {
+        color: inherit !important;
+    }
+
+    /* 5. Style Primary Buttons */
+    .stButton button[kind="primary"] {
+        background-color: #0EA5E9 !important;
+        color: white !important;
+    }
+    
+    /* 6. Sidebar Styling */
+    [data-testid="stSidebar"] {
+        background-color: #FFFFFF !important;
+        border-right: 1px solid #E2E8F0 !important;
     }
 </style>
 """,
