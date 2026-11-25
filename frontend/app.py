@@ -25,20 +25,36 @@ st.set_page_config(
 st.markdown(
     """
 <style>
-    /* 1. Layout & Spacing */
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    /* 1. Global Background and Font */
+    html, body, [data-testid="stAppViewContainer"] {
+        background-color: #F8FAFC !important;
+        font-family: 'Inter', sans-serif !important;
+        color: #0F172A !important;
+    }
+
+    /* 2. Sidebar Styling */
+    [data-testid="stSidebar"] {
+        background-color: #FFFFFF !important;
+        border-right: 1px solid #E2E8F0 !important;
+    }
+
+    /* 3. Center the Content */
     .block-container {
         max-width: 900px !important;
         padding-top: 3rem !important;
+        padding-bottom: 3rem !important;
         margin: 0 auto !important;
     }
 
-    /* 2. Hide the ugly default chat avatars (Red/Orange squares) */
-    [data-testid="stChatMessageAvatarUser"], 
+    /* 4. Destroy the Default Avatars */
+    [data-testid="stChatMessageAvatarUser"],
     [data-testid="stChatMessageAvatarAssistant"] {
         display: none !important;
     }
 
-    /* 3. Style Chat Bubbles */
+    /* 5. Clean Chat Bubbles */
     [data-testid="stChatMessage"] {
         background-color: transparent !important;
         padding: 0 !important;
@@ -47,7 +63,8 @@ st.markdown(
         margin-bottom: 1.5rem !important;
     }
 
-    [data-testid="stChatMessageContent"] {
+    /* Assistant Bubble */
+    [data-testid="stChatMessageAssistant"] [data-testid="stChatMessageContent"] {
         background-color: #FFFFFF !important;
         border: 1px solid #E2E8F0 !important;
         border-radius: 12px !important;
@@ -55,27 +72,54 @@ st.markdown(
         box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05) !important;
     }
 
-    /* User message distinct style */
+    /* User Bubble */
     [data-testid="stChatMessageUser"] [data-testid="stChatMessageContent"] {
-        background-color: #E0F2FE !important; /* Light Sky Blue */
-        border-color: #BAE6FD !important;
+        background-color: #E0F2FE !important;
+        border: 1px solid #BAE6FD !important;
+        border-radius: 12px !important;
+        padding: 1.25rem !important;
+        color: #0F172A !important;
     }
 
-    /* 4. Fix Button Icon Colors (Remove red/orange weirdness) */
-    .stButton button span[data-testid="stIconMaterial"] {
-        color: inherit !important;
-    }
-
-    /* 5. Style Primary Buttons */
-    .stButton button[kind="primary"] {
-        background-color: #0EA5E9 !important;
-        color: white !important;
-    }
-    
-    /* 6. Sidebar Styling */
-    [data-testid="stSidebar"] {
+    /* 6. Modern Buttons */
+    .stButton > button {
         background-color: #FFFFFF !important;
-        border-right: 1px solid #E2E8F0 !important;
+        border: 1px solid #E2E8F0 !important;
+        border-radius: 8px !important;
+        color: #0F172A !important;
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+        transition: all 0.2s ease !important;
+        font-weight: 500 !important;
+    }
+
+    .stButton > button:hover {
+        border-color: #0EA5E9 !important;
+        color: #0EA5E9 !important;
+        box-shadow: 0 4px 6px -1px rgba(14, 165, 233, 0.1) !important;
+    }
+
+    .stButton > button[kind="primary"] {
+        background-color: #0EA5E9 !important;
+        color: #FFFFFF !important;
+        border: none !important;
+    }
+
+    .stButton > button[kind="primary"]:hover {
+        background-color: #0284C7 !important;
+        color: #FFFFFF !important;
+    }
+
+    /* 7. Chat Input */
+    [data-testid="stChatInput"] {
+        background-color: #FFFFFF !important;
+        border: 1px solid #E2E8F0 !important;
+        border-radius: 12px !important;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.02) !important;
+    }
+
+    [data-testid="stChatInput"]:focus-within {
+        border-color: #0EA5E9 !important;
+        box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.2) !important;
     }
 </style>
 """,
@@ -213,7 +257,7 @@ with st.sidebar:
         st.rerun()
 
     st.divider()
-    st.write(f"**Library ({len(documents)})**")
+    st.write(f"Library ({len(documents)})")
     if not documents:
         st.caption("No documents yet.")
         st.caption("Upload a file above, then ask questions grounded in its contents.")
