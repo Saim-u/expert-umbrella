@@ -14,343 +14,379 @@ from backend.config import settings
 from backend.rag_pipeline import get_pipeline
 from backend.vectorstore import get_vectorstore, ingest_and_store
 
-# --- Page Config ---
+# ==========================================
+# 1. PAGE CONFIGURATION
+# ==========================================
 st.set_page_config(
-    page_title="DocuChat",
+    page_title="DocuChat | Premium AI",
+    page_icon="⚡",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="expanded"
 )
 
-# --- Theme & UI Styling ---
-st.markdown(
-    """
-<style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+# ==========================================
+# 2. MASSIVE PREMIUM CSS (Obsidian & Amber Theme)
+# ==========================================
+def inject_massive_css():
+    st.markdown("""
+    <style>
+    /* --- GOOGLE FONTS --- */
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
 
-    /* 1. Global Background and Font */
-    html, body, [data-testid="stAppViewContainer"] {
-        background-color: #F8FAFC !important;
-        font-family: 'Inter', sans-serif !important;
-        color: #0F172A !important;
+    :root {
+        --bg-main: #0B0F19;
+        --bg-surface: #121826;
+        --bg-glass: rgba(18, 24, 38, 0.7);
+        --primary: #F97316;
+        --primary-hover: #EA580C;
+        --text-main: #F8FAFC;
+        --text-muted: #94A3B8;
+        --border-color: #1F2937;
+        --user-bubble: #1E293B;
+        --ai-bubble: rgba(18, 24, 38, 0.8);
     }
 
-    /* 2. Sidebar Styling */
+    /* --- GLOBAL RESET & TYPOGRAPHY --- */
+    html, body, [class*="css"], .stApp {
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
+        background-color: var(--bg-main) !important;
+        color: var(--text-main) !important;
+    }
+
+    /* --- FLOATING BACKGROUND ORBS (Animation) --- */
+    body::before, body::after {
+        content: "";
+        position: fixed;
+        border-radius: 50%;
+        filter: blur(120px);
+        z-index: -1;
+        opacity: 0.15;
+        animation: floatOrb 10s infinite alternate ease-in-out;
+    }
+    body::before {
+        width: 400px; height: 400px;
+        background: var(--primary);
+        top: -100px; left: -100px;
+    }
+    body::after {
+        width: 500px; height: 500px;
+        background: #0EA5E9;
+        bottom: -150px; right: -100px;
+        animation-delay: -5s;
+    }
+
+    @keyframes floatOrb {
+        0% { transform: translate(0, 0) scale(1); }
+        100% { transform: translate(50px, 50px) scale(1.1); }
+    }
+
+    /* --- HIDE STREAMLIT CHROME --- */
+    #MainMenu, footer, header { visibility: hidden !important; }
+    .block-container { padding-top: 2rem !important; max-width: 1000px !important; }
+
+    /* --- GLASSMORPHISM SIDEBAR --- */
     [data-testid="stSidebar"] {
-        background-color: #FFFFFF !important;
-        border-right: 1px solid #E2E8F0 !important;
+        background-color: var(--bg-glass) !important;
+        backdrop-filter: blur(16px) !important;
+        border-right: 1px solid var(--border-color) !important;
     }
+    [data-testid="stSidebar"] * { color: var(--text-main) !important; }
 
-    /* 3. Center the Content */
-    .block-container {
-        max-width: 900px !important;
-        padding-top: 3rem !important;
-        padding-bottom: 3rem !important;
-        margin: 0 auto !important;
-    }
+    /* --- HIDE UGLY AVATARS --- */
+    [data-testid="stChatMessageAvatarUser"], 
+    [data-testid="stChatMessageAvatarAssistant"] { display: none !important; }
 
-    /* 4. Destroy the Default Avatars */
-    [data-testid="stChatMessageAvatarUser"],
-    [data-testid="stChatMessageAvatarAssistant"] {
-        display: none !important;
-    }
-
-    /* 5. Clean Chat Bubbles */
+    /* --- CHAT BUBBLES WITH ANIMATIONS --- */
     [data-testid="stChatMessage"] {
         background-color: transparent !important;
         padding: 0 !important;
         border: none !important;
-        box-shadow: none !important;
-        margin-bottom: 1.5rem !important;
+        animation: slideUpFade 0.4s ease-out forwards;
     }
 
-    /* Assistant Bubble */
+    @keyframes slideUpFade {
+        from { opacity: 0; transform: translateY(15px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* AI Message */
     [data-testid="stChatMessageAssistant"] [data-testid="stChatMessageContent"] {
-        background-color: #FFFFFF !important;
-        border: 1px solid #E2E8F0 !important;
-        border-radius: 12px !important;
-        padding: 1.25rem !important;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05) !important;
+        background-color: var(--ai-bubble) !important;
+        backdrop-filter: blur(10px) !important;
+        border: 1px solid var(--border-color) !important;
+        border-radius: 16px !important;
+        border-top-left-radius: 4px !important;
+        padding: 1.5rem !important;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5) !important;
+        line-height: 1.7 !important;
     }
 
-    /* User Bubble */
+    /* User Message */
     [data-testid="stChatMessageUser"] [data-testid="stChatMessageContent"] {
-        background-color: #E0F2FE !important;
-        border: 1px solid #BAE6FD !important;
-        border-radius: 12px !important;
-        padding: 1.25rem !important;
-        color: #0F172A !important;
+        background: linear-gradient(135deg, #2D3748, #1A202C) !important;
+        border: 1px solid #4A5568 !important;
+        border-radius: 16px !important;
+        border-top-right-radius: 4px !important;
+        padding: 1.5rem !important;
+        color: #FFF !important;
     }
 
-    /* 6. Modern Buttons */
+    /* --- BUTTONS (Neon Hover Effect) --- */
     .stButton > button {
-        background-color: #FFFFFF !important;
-        border: 1px solid #E2E8F0 !important;
-        border-radius: 8px !important;
-        color: #0F172A !important;
-        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
-        transition: all 0.2s ease !important;
-        font-weight: 500 !important;
+        background-color: var(--bg-surface) !important;
+        border: 1px solid var(--border-color) !important;
+        color: var(--text-main) !important;
+        border-radius: 10px !important;
+        font-weight: 600 !important;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1) !important;
     }
-
     .stButton > button:hover {
-        border-color: #0EA5E9 !important;
-        color: #0EA5E9 !important;
-        box-shadow: 0 4px 6px -1px rgba(14, 165, 233, 0.1) !important;
+        border-color: var(--primary) !important;
+        color: var(--primary) !important;
+        transform: translateY(-2px) !important;
+        box-shadow: 0 0 15px rgba(249, 115, 22, 0.3) !important;
     }
-
+    
+    /* Primary Button (Submit) */
     .stButton > button[kind="primary"] {
-        background-color: #0EA5E9 !important;
-        color: #FFFFFF !important;
+        background: linear-gradient(135deg, var(--primary), var(--primary-hover)) !important;
         border: none !important;
+        color: #FFF !important;
     }
-
     .stButton > button[kind="primary"]:hover {
-        background-color: #0284C7 !important;
-        color: #FFFFFF !important;
+        box-shadow: 0 0 20px rgba(249, 115, 22, 0.5) !important;
     }
 
-    /* 7. Chat Input */
+    /* --- CHAT INPUT (Floating Glass Bar) --- */
     [data-testid="stChatInput"] {
-        background-color: #FFFFFF !important;
-        border: 1px solid #E2E8F0 !important;
-        border-radius: 12px !important;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.02) !important;
+        background-color: var(--bg-glass) !important;
+        backdrop-filter: blur(16px) !important;
+        border: 1px solid var(--border-color) !important;
+        border-radius: 16px !important;
+        padding: 0.5rem !important;
+        box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.7) !important;
+        transition: border-color 0.3s ease !important;
     }
-
     [data-testid="stChatInput"]:focus-within {
-        border-color: #0EA5E9 !important;
-        box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.2) !important;
+        border-color: var(--primary) !important;
+        box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.2) !important;
     }
-</style>
-""",
-    unsafe_allow_html=True,
-)
+    [data-testid="stChatInput"] textarea {
+        color: var(--text-main) !important;
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
+    }
 
-# --- Session State ---
+    /* --- EXPANDER (Sources) --- */
+    .streamlit-expanderHeader {
+        background-color: var(--bg-surface) !important;
+        border: 1px solid var(--border-color) !important;
+        border-radius: 8px !important;
+        color: var(--text-main) !important;
+    }
+    .streamlit-expanderContent {
+        background-color: var(--bg-main) !important;
+        border: 1px solid var(--border-color) !important;
+    }
+
+    /* --- CUSTOM FLOATING ACTION BUTTON (FAB) --- */
+    .fab-container {
+        position: fixed;
+        bottom: 90px;
+        right: 30px;
+        z-index: 999;
+    }
+    .fab-btn {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        box-shadow: 0 10px 20px rgba(249, 115, 22, 0.4);
+        cursor: pointer;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        text-decoration: none;
+    }
+    .fab-btn:hover {
+        transform: scale(1.1) rotate(90deg);
+        box-shadow: 0 15px 25px rgba(249, 115, 22, 0.6);
+    }
+
+    /* --- GLOWING TEXT --- */
+    .glow-text {
+        font-size: 2.5rem;
+        font-weight: 800;
+        background: linear-gradient(to right, #F97316, #FCD34D);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        text-align: center;
+        margin-bottom: 1rem;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+
+inject_massive_css()
+
+# ==========================================
+# 3. SESSION STATE & HELPERS
+# ==========================================
 if "messages" not in st.session_state:
     st.session_state.messages = []
 if "uploader_nonce" not in st.session_state:
     st.session_state.uploader_nonce = 0
 
-
-# --- Helper Functions ---
-def provider_label() -> str:
-    return "Ollama" if settings.use_ollama else "Groq"
-
-
-def set_flash(kind: str, message: str) -> None:
-    st.session_state.flash = {"kind": kind, "message": message}
-
-
-def render_flash() -> None:
+def provider_label(): return "Ollama" if settings.use_ollama else "Groq"
+def set_flash(kind, msg): st.session_state.flash = {"kind": kind, "message": msg}
+def render_flash():
     flash = st.session_state.pop("flash", None)
-    if not flash:
-        return
-    message = str(flash.get("message", ""))
-    if flash.get("kind") == "success":
-        st.success(message)
-    else:
-        st.error(message)
+    if flash:
+        if flash["kind"] == "success": st.success(flash["message"])
+        else: st.error(flash["message"])
 
+def list_documents():
+    try: return get_vectorstore().list_documents()
+    except Exception: return []
 
-def list_documents() -> list[dict[str, Any]]:
-    try:
-        return get_vectorstore().list_documents()
-    except Exception as exc:
-        st.session_state.library_error = str(exc)
-        return []
-
-
-def ingest_upload(uploaded_file: Any) -> tuple[bool, str, list[str]]:
+def ingest_upload(uploaded_file):
     filename = Path(getattr(uploaded_file, "name", "document")).name
     try:
         with tempfile.TemporaryDirectory(prefix="docuchat-") as tmp_dir:
             tmp_path = Path(tmp_dir) / filename
             tmp_path.write_bytes(uploaded_file.getvalue())
             result = ingest_and_store(tmp_path)
+        chunks = int(result.get("chunks_added", 0))
+        if chunks == 0: return False, "No extractable text found."
+        return True, f"Ingested {filename} — {chunks} chunks."
+    except Exception as e: return False, f"Upload failed: {e}"
 
-        chunks_added = int(result.get("chunks_added", 0))
-        warnings = [str(w) for w in result.get("warnings", [])]
-        if chunks_added == 0:
-            detail = warnings[0] if warnings else "No extractable text was found."
-            return False, f"Could not ingest {filename}: {detail}", warnings
-        chunk_label = "chunk" if chunks_added == 1 else "chunks"
-        message = f"Ingested {filename} — {chunks_added} {chunk_label} indexed."
-        if warnings:
-            message += f" {len(warnings)} warning(s) reported."
-        return True, message, warnings
-    except Exception as exc:
-        return False, f"Upload failed: {exc}", []
-
-
-def delete_document(filename: str) -> bool:
+def delete_document(filename):
     try:
         removed = get_vectorstore().delete_by_filename(filename)
-        if removed:
-            chunk_label = "chunk" if removed == 1 else "chunks"
-            set_flash("success", f"Removed {filename} — {removed} {chunk_label} deleted.")
-        else:
-            set_flash("success", f"{filename} was already empty.")
+        set_flash("success", f"Removed {filename}.")
         return True
-    except Exception as exc:
-        set_flash("error", f"Could not delete {filename}: {exc}")
+    except Exception as e:
+        set_flash("error", f"Error: {e}")
         return False
 
+def render_sources(sources):
+    with st.expander("📎 View Sources", expanded=False):
+        for idx, source in enumerate(sources, 1):
+            st.markdown(f"**{idx}. {source.get('filename', 'Doc')}** · Page {source.get('page', '—')}")
+            st.caption(" ".join(str(source.get("snippet", "")).split()))
 
-def stream_answer(question: str) -> Iterator[dict[str, Any]]:
-    for event in get_pipeline().stream_answer(question):
-        yield event
-
-
-def render_sources(sources: list[dict[str, Any]]) -> None:
-    with st.expander("Sources", icon=":material/attach_file:"):
-        for index, source in enumerate(sources, start=1):
-            filename = Path(str(source.get("filename", "document"))).name
-            page = source.get("page", "—")
-            snippet = " ".join(str(source.get("snippet", "")).split())
-            st.write(f"**{index}. {filename}** · page {page}")
-            st.caption(snippet)
-
-
-# --- Data Fetching ---
 documents = list_documents()
 total_chunks = sum(int(doc.get("chunk_count", 0)) for doc in documents)
 llm_ready = settings.use_ollama or settings.groq_key_configured
 
-# --- SIDEBAR ---
+# ==========================================
+# 4. SIDEBAR
+# ==========================================
 with st.sidebar:
-    st.title("DocuChat", anchor=False)
-    st.caption("Document intelligence")
-
-    if llm_ready:
-        st.success(f"System ready · {provider_label()}")
-    else:
-        st.warning(f"LLM key not configured · {provider_label()}")
-
-    library_error = st.session_state.pop("library_error", None)
-    if library_error:
-        st.error(f"Vector store unavailable: {library_error}")
+    st.markdown("<h1 style='color: #F97316; font-size: 2rem; margin-bottom: 0;'>⚡ DocuChat</h1>", unsafe_allow_html=True)
+    st.caption("Enterprise RAG Assistant")
+    
+    if llm_ready: st.success(f"Connected · {provider_label()}")
+    else: st.warning("API Key Missing")
 
     render_flash()
 
     st.divider()
-    if st.button("New chat", icon=":material/add:", width="stretch"):
-        st.session_state.messages = []
+    st.write("**Knowledge Base**")
+    st.caption("PDF, DOCX, TXT · Max 25 MB")
+    
+    uploaded = st.file_uploader("Upload", type=["pdf", "docx", "txt"], label_visibility="collapsed", key=f"upl-{st.session_state.uploader_nonce}")
+    if uploaded and st.button("Process Document", type="primary", use_container_width=True):
+        with st.spinner("Processing..."):
+            success, msg = ingest_upload(uploaded)
+        set_flash("success" if success else "error", msg)
+        if success: st.session_state.uploader_nonce += 1
         st.rerun()
 
     st.divider()
-    st.write("**Add knowledge**")
-    st.caption(f"PDF, DOCX, or TXT · up to {settings.max_upload_mb} MB")
-    uploaded = st.file_uploader(
-        "Upload",
-        type=["pdf", "docx", "txt"],
-        label_visibility="collapsed",
-        max_upload_size=settings.max_upload_mb,
-        key=f"uploader-{st.session_state.uploader_nonce}",
-    )
-    if uploaded and st.button("Process", icon=":material/settings:", type="primary", width="stretch"):
-        with st.spinner("Chunking and embedding…"):
-            success, message, warnings = ingest_upload(uploaded)
-        set_flash("success" if success else "error", message)
-        if success:
-            st.session_state.uploader_nonce += 1
-        st.rerun()
-
-    st.divider()
-    st.write(f"Library ({len(documents)})")
+    st.write(f"**Indexed Files ({len(documents)})**")
     if not documents:
-        st.caption("No documents yet.")
-        st.caption("Upload a file above, then ask questions grounded in its contents.")
+        st.caption("No files yet. Upload to begin.")
     else:
-        for index, doc in enumerate(documents):
-            filename = str(doc.get("filename", "document"))
-            chunk_count = int(doc.get("chunk_count", 0))
-            name_col, action_col = st.columns([5, 1])
-            with name_col:
-                st.write(filename)
-                st.caption(f"{chunk_count} chunk{'s' if chunk_count != 1 else ''}")
-            with action_col:
-                if st.button(
-                    "Delete",
-                    key=f"delete-{index}-{filename}",
-                    icon=":material/delete:",
-                    help=f"Delete {filename}",
-                ):
-                    delete_document(filename)
-                    st.rerun()
+        for idx, doc in enumerate(documents):
+            filename = doc.get("filename", "Doc")
+            col1, col2 = st.columns([4, 1])
+            col1.write(f"📄 {filename}")
+            col1.caption(f"{doc.get('chunk_count')} chunks")
+            if col2.button("🗑️", key=f"del-{idx}-{filename}"):
+                delete_document(filename)
+                st.rerun()
 
-# --- MAIN AREA ---
-prompt: str | None = None
+# ==========================================
+# 5. MAIN CHAT AREA
+# ==========================================
+prompt = None
 
 if not st.session_state.messages:
-    st.title("Ask anything about your documents", anchor=False)
-    st.write(
-        "Upload a PDF, DOCX, or TXT file and get grounded answers with clear, page-level citations."
-    )
-    docs_count = len(documents)
-    chunks_count = total_chunks
-    st.caption(f"{docs_count} documents · {chunks_count} chunks indexed · Answers with citations")
+    # Landing State
+    st.markdown("<div style='text-align: center; margin-top: 5rem;'>", unsafe_allow_html=True)
+    st.markdown("<h1 class='glow-text'>Ask anything about your documents</h1>", unsafe_allow_html=True)
+    st.markdown("<p style='color: #94A3B8; font-size: 1.1rem;'>Upload a PDF, DOCX, or TXT file and get grounded answers with clear citations.</p>", unsafe_allow_html=True)
+    st.markdown("</div>", unsafe_allow_html=True)
+    
+    st.write("")
+    st.write("")
+    
+    c1, c2, c3 = st.columns(3)
+    if c1.button("📄 Summarize", use_container_width=True): prompt = "Summarize document"
+    if c2.button("💡 Key Takeaways", use_container_width=True): prompt = "Key takeaways"
+    if c3.button("📅 Important Dates", use_container_width=True): prompt = "Important dates"
 
-    st.write("")  # spacer
-
-    col1, col2, col3 = st.columns(3)
-    if col1.button("Summarize document", icon=":material/description:", width="stretch"):
-        prompt = "Summarize document"
-    if col2.button("Key takeaways", icon=":material/lightbulb:", width="stretch"):
-        prompt = "Key takeaways"
-    if col3.button("Important dates", icon=":material/calendar_today:", width="stretch"):
-        prompt = "Important dates"
 else:
-    for message in st.session_state.messages:
-        with st.chat_message(message["role"]):
-            st.markdown(message.get("content", ""))
-            if message.get("sources"):
-                render_sources(message["sources"])
+    # Render Chat History
+    for msg in st.session_state.messages:
+        with st.chat_message(msg["role"]):
+            st.markdown(msg.get("content", ""))
+            if msg.get("sources"): render_sources(msg["sources"])
 
-chat_value = st.chat_input("Ask a question about your documents…", max_chars=2000)
-if chat_value:
-    prompt = chat_value
+# Chat Input
+chat_val = st.chat_input("Ask a question about your documents...", max_chars=2000)
+if chat_val: prompt = chat_val
 
+# Handle Prompt
 if prompt:
     st.session_state.messages.append({"role": "user", "content": prompt})
     with st.chat_message("user"):
         st.markdown(prompt)
 
     with st.chat_message("assistant"):
-        sources: list[dict[str, Any]] = []
-        answer = ""
-
+        sources, answer = [], ""
         if not documents:
-            answer = (
-                "I don't have any documents to search yet. Upload a PDF, DOCX, or TXT file "
-                "in the sidebar, then ask me again."
-            )
+            answer = "⚠️ Please upload a document in the sidebar first."
             st.markdown(answer)
         else:
-            answer_slot = st.empty()
+            ans_slot = st.empty()
             try:
-                for event in stream_answer(prompt):
-                    event_type = event.get("type")
-                    if event_type == "sources":
-                        sources = event.get("sources", []) or []
-                    elif event_type == "token":
-                        answer += str(event.get("token", ""))
-                        answer_slot.markdown(f"{answer}▌")
-                    elif event_type == "done":
-                        answer_slot.markdown(answer)
-            except Exception as exc:
-                st.error(f"Generation failed: {exc}")
-                if not answer:
-                    detail = " ".join(str(exc).split())
-                    if len(detail) > 320:
-                        detail = detail[:317] + "…"
-                    answer = f"I couldn't generate an answer. {detail}"
-            if answer:
-                answer_slot.markdown(answer)
-            if sources:
-                render_sources(sources)
+                for event in get_pipeline().stream_answer(prompt):
+                    if event.get("type") == "sources":
+                        sources = event.get("sources", [])
+                    elif event.get("type") == "token":
+                        answer += event.get("token", "")
+                        ans_slot.markdown(f"{answer}▌")
+                    elif event.get("type") == "done":
+                        ans_slot.markdown(answer)
+            except Exception as e:
+                st.error(f"Error: {e}")
+                answer = f"Generation failed."
+            if answer: ans_slot.markdown(answer)
+            if sources: render_sources(sources)
 
-    st.session_state.messages.append(
-        {"role": "assistant", "content": answer, "sources": sources}
-    )
+    st.session_state.messages.append({"role": "assistant", "content": answer, "sources": sources})
     st.rerun()
+
+# ==========================================
+# 6. CUSTOM FLOATING ACTION BUTTON (HTML Overlay)
+# ==========================================
+st.markdown("""
+<div class="fab-container">
+    <a href="/" class="fab-btn" title="New Chat">+</a>
+</div>
+""", unsafe_allow_html=True)
