@@ -155,11 +155,51 @@ class VectorStore:
         return len(ids)
 
     def list_documents(self) -> list[dict[str, Any]]:
-        """Return a list of document info dicts (filename and chunk_count)."""
+        """Return filename, chunk count and page count for every document."""
+        result = self._collection.get(include=["metadatas"])
+        metadatas = result.get("metadatas") or []
+        stats: dict[str, dict[str, int]] = {}
+        for metadata in metadatas:
+            if not metadata:
+                continue
+            filename = str(metadata.get("filename") or "")
+            if not filename:
+                continue
+            entry = stats.setdefault(filename, {"chunk_count": 0, "page_count": 0})
+            entry["chunk_count"] += 1
+            entry["page_count"] = max(entry["page_count"], _as_int(metadata.get("page"), 1))
+
         return [
-            {"filename": f, "chunk_count": self.count_by_filename(f)}
-            for f in self.list_filenames()
+            {
+                "filename": filename,
+                "chunk_count": values["chunk_count"],
+                "page_count": max(values["page_count"], 1),
+            }
+            for filename, values in sorted(stats.items())
         ]
+
+    def get_chunks(self, filename: str) -> list[dict[str, Any]]:
+        """Return the stored chunks of one document, in document order."""
+        result = self._collection.get(
+            where={"filename": filename}, include=["documents", "metadatas"]
+        )
+        documents = result.get("documents") or []
+        metadatas = result.get("metadatas") or []
+
+        chunks: list[dict[str, Any]] = []
+        for index, metadata in enumerate(metadatas):
+            metadata = metadata or {}
+            text = documents[index] if index < len(documents) else ""
+            chunks.append(
+                {
+                    "text": str(text or ""),
+                    "page": max(_as_int(metadata.get("page"), 1), 1),
+                    "chunk_index": _as_int(metadata.get("chunk_index")),
+                }
+            )
+
+        chunks.sort(key=lambda chunk: (chunk["page"], chunk["chunk_index"]))
+        return chunks
 
     def list_filenames(self) -> list[str]:
         """Return the unique filenames currently stored, sorted alphabetically."""
