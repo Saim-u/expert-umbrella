@@ -8,7 +8,7 @@
                                   |
                                   |
                           +-----------------+
-                          |    Groq LLM     |
-                          | (qwen/qwen3.8)  |
+                          |  Your model or  |
+                          |  offline quotes |
                           +-----------------+
 ```

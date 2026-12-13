@@ -12,17 +12,30 @@ Try the app here: **https://saim-doccu.streamlit.app/**
 
 You can upload a PDF, DOCX, or TXT file and ask questions about it.
 
-## 🔑 Runs With or Without an API Key
+## 🔑 Offline by Default, Your Own Key on Request
 
-DocuChat has three modes. It picks one from your settings:
+DocuChat starts in **offline mode**. No key is needed, and nothing is sent to a
+server. Retrieval, embeddings and the reranker run on your machine.
 
 | Mode | Setup | Answer |
 | :--- | :--- | :--- |
-| **Groq** (best) | Set `GROQ_API_KEY` in `.env` or in the app secrets | The model writes a cited answer |
-| **Ollama** (free, local) | Install [Ollama](https://ollama.com), run `ollama pull llama3.2`, set `USE_OLLAMA=true` | The local model writes a cited answer |
-| **Offline** (no key) | Do nothing | DocuChat quotes the closest passages and cites page numbers |
+| **Offline** (default) | Do nothing | DocuChat quotes the closest passages and cites page numbers |
+| **Your model** | Open ⚙ Settings, pick a provider, paste your key | The model writes a cited answer |
+| **Ollama** | Install [Ollama](https://ollama.com), run `ollama pull llama3.2`, pick Ollama in Settings | The local model writes a cited answer |
 
-With no key at all, the app still starts and answers. Retrieval, embeddings and the reranker run on your machine. Only written, natural answers need a model.
+Providers in the Settings screen:
+
+*   **Groq** — `GROQ_API_KEY`, key from [console.groq.com](https://console.groq.com/keys)
+*   **DeepSeek** — `DEEPSEEK_API_KEY`, key from [platform.deepseek.com](https://platform.deepseek.com/api_keys)
+*   **OpenAI** — `OPENAI_API_KEY`, key from [platform.openai.com](https://platform.openai.com/api-keys)
+*   **Anthropic Claude** — `ANTHROPIC_API_KEY`, key from [console.anthropic.com](https://console.anthropic.com/settings/keys)
+*   **Google Gemini** — `GEMINI_API_KEY`, key from [aistudio.google.com](https://aistudio.google.com/apikey)
+*   **Ollama** — local, no key
+
+Each provider has a model list. You can also type another model name. Keys
+pasted in Settings stay in the browser session and are not written to disk. To
+keep a key across restarts, put it in `.env` or in the Streamlit app secrets as
+`LLM_PROVIDER` plus the key name above.
 
 ## 🎯 Problem & Solution
 
@@ -37,7 +50,7 @@ With no key at all, the app still starts and answers. Retrieval, embeddings and 
 *   **Document Q&A:** Chat with uploaded PDF, DOCX, and TXT files.
 *   **Grounded Responses:** Answers are restricted to the provided context, with strict "I don't know" fallback.
 *   **Source Citations:** Every answer lists the source file, page, and text snippet it came from.
-*   **Streaming UI:** Dark-mode Streamlit interface with token-by-token answers. The backend also exposes an SSE endpoint (`/ask/stream`).
+*   **Streaming UI:** Three-pane workspace (documents, chat, document preview and citations) with token-by-token answers. The backend also exposes an SSE endpoint (`/ask/stream`).
 *   **Production-Ready:** Optimized RAG pipeline with embedding and reranking.
 
 ## 🏗️ Architecture
@@ -52,8 +65,8 @@ See detailed [System Architecture](docs/architecture.md).
                                   |
                                   |
                           +-----------------+
-                          |    Groq LLM     |
-                          |(qwen/qwen3.8-27b)|
+                          |  Your model or  |
+                          |  offline quotes |
                           +-----------------+
 ```
 
@@ -64,7 +77,8 @@ See detailed [System Architecture](docs/architecture.md).
 | Backend | FastAPI | High-performance API |
 | Embeddings | sentence-transformers | Local, free text embeddings |
 | Vector DB | ChromaDB | Persistent vector storage |
-| LLM | Groq (qwen/qwen3.8-27b) | Fast grounded generation |
+| LLM | Groq, DeepSeek, OpenAI, Claude, Gemini, Ollama | Grounded generation with your key |
+| Offline | Keyword ranking | Cited quotes with no key |
 | Frontend | Streamlit | Reactive UI |
 | Evaluation | Ragas | Quality metrics |
 
@@ -77,7 +91,7 @@ See detailed [System Architecture](docs/architecture.md).
     # Activate: source .venv/bin/activate (Linux/Mac) or .\.venv\Scripts\Activate.ps1 (Windows)
     pip install -r requirements.txt
     ```
-3.  **Configure (optional):** Copy `.env.example` to `.env`. Set `GROQ_API_KEY` for written answers, or leave it empty for offline mode.
+3.  **Configure (optional):** Copy `.env.example` to `.env`. Leave it empty for offline mode, or set a provider key. You can also add a key at runtime in the app's ⚙ Settings screen.
 4.  **Run:**
     ```bash
     # The Streamlit UI runs the RAG pipeline in-process, so this one command is enough:
@@ -107,7 +121,7 @@ See detailed [System Architecture](docs/architecture.md).
 
 ## 🌐 Deployment
 
-*   Live frontend: [saim-doccu.streamlit.app](https://saim-doccu.streamlit.app/) on Streamlit Community Cloud. The app reads `GROQ_API_KEY` from the app secrets. Without a key it runs in offline mode.
+*   Live frontend: [saim-doccu.streamlit.app](https://saim-doccu.streamlit.app/) on Streamlit Community Cloud. The app runs offline by default. Each visitor can paste their own key in ⚙ Settings, or the owner can set `LLM_PROVIDER` and a provider key in the app secrets.
 *   [Deploy Backend (Render)](docs/deploy_backend.md)
 *   [Deploy Frontend (HF Spaces)](docs/deploy_frontend.md)
 
