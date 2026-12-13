@@ -16,16 +16,21 @@ from backend.config import settings
 from backend.llm import LLMClient, LLMResponse
 
 
-def test_groq_missing_key_raises() -> None:
-    """Verify that empty GROQ_API_KEY raises an actionable RuntimeError."""
-    with pytest.raises(RuntimeError) as exc_info:
-        LLMClient(use_ollama=False, groq_api_key="")
-    assert "GROQ_API_KEY" in str(exc_info.value)
+def test_missing_key_falls_back_to_offline() -> None:
+    """Verify that an empty GROQ_API_KEY gives offline mode, not a crash."""
+    client = LLMClient(use_ollama=False, groq_api_key="")
+    assert client.offline is True
+    assert client.provider == "offline"
+    assert client.model_name == "extractive-search"
+
+    with pytest.raises(RuntimeError, match="Offline mode has no LLM"):
+        client.generate("Test prompt")
 
 
 def test_provider_property() -> None:
     """Verify provider and model_name properties for Groq and Ollama configurations."""
     client_groq = LLMClient(use_ollama=False, groq_api_key="gsk_mock_key")
+    assert client_groq.offline is False
     assert client_groq.provider == "groq"
     assert client_groq.model_name == settings.llm_model
 

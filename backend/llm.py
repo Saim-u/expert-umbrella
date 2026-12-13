@@ -39,25 +39,33 @@ class LLMClient:
         self.ollama_model = ollama_model
         self.ollama_base_url = ollama_base_url
 
-        if not self.use_ollama and not self.groq_api_key:
-            raise RuntimeError(
-                "GROQ_API_KEY not set. Either add it to .env or set USE_OLLAMA=true."
-            )
+        # No key and no local model: DocuChat still works, in offline mode.
+        # The RAG pipeline then quotes the documents instead of generating.
+        self.offline = not self.use_ollama and not self.groq_api_key
 
         self._client: Any = None
 
     @property
     def provider(self) -> str:
-        """Return 'ollama' or 'groq'."""
+        """Return 'ollama', 'groq' or 'offline'."""
+        if self.offline:
+            return "offline"
         return "ollama" if self.use_ollama else "groq"
 
     @property
     def model_name(self) -> str:
         """Active model identifier."""
+        if self.offline:
+            return "extractive-search"
         return self.ollama_model if self.use_ollama else self.groq_model
 
     def _get_client(self) -> Any:
         """Lazy-import and instantiate the underlying backend client."""
+        if self.offline:
+            raise RuntimeError(
+                "Offline mode has no LLM. Set GROQ_API_KEY or USE_OLLAMA=true "
+                "to generate new text."
+            )
         if self._client is not None:
             return self._client
 
@@ -88,7 +96,7 @@ class LLMClient:
         max_tokens: int = 1024,
     ) -> LLMResponse:
         """Generate a complete text response synchronously."""
-        client = self._get_client()
+        client = self._get_client()  # raises in offline mode
         messages: list[dict[str, str]] = []
         if system:
             messages.append({"role": "system", "content": system})
@@ -159,7 +167,7 @@ class LLMClient:
         max_tokens: int = 768,
     ) -> Generator[str, None, None]:
         """Stream response tokens as they arrive."""
-        client = self._get_client()
+        client = self._get_client()  # raises in offline mode
         messages: list[dict[str, str]] = []
         if system:
             messages.append({"role": "system", "content": system})
@@ -213,3 +221,9 @@ def get_llm_client() -> LLMClient:
     if _client is None:
         _client = LLMClient()
     return _client
+
+
+def reset_llm_client() -> None:
+    """Drop the cached client so changed settings take effect."""
+    global _client
+    _client = None

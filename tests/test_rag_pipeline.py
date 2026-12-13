@@ -113,6 +113,32 @@ def test_stream_answer_emits_sources_first(
     assert events[-1]["provider"] == "groq"
 
 
+def test_offline_mode_quotes_documents(mock_retriever: MagicMock) -> None:
+    """Verify that offline mode answers with a cited quote and no LLM call."""
+    offline_llm = MagicMock()
+    offline_llm.offline = True
+    offline_llm.provider = "offline"
+    offline_llm.model_name = "extractive-search"
+    mock_retriever.retrieve.return_value = [
+        {
+            "filename": "policy.pdf",
+            "page": 3,
+            "text": "Refunds are paid within 7 days. Late fees apply after that.",
+            "rerank_score": 0.8,
+        }
+    ]
+
+    pipeline = RAGPipeline(retriever=mock_retriever, llm=offline_llm)
+    result = pipeline.answer("When are refunds paid?")
+
+    offline_llm.generate.assert_not_called()
+    assert result["provider"] == "offline"
+    assert "policy.pdf" in result["answer"]
+    assert "p.3" in result["answer"]
+    assert "refunds" in result["answer"].lower()
+    assert result["sources"][0]["filename"] == "policy.pdf"
+
+
 def test_stream_answer_yields_tokens(
     mock_retriever: MagicMock, mock_llm: MagicMock
 ) -> None:
