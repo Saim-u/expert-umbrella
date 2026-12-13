@@ -4,7 +4,7 @@ import os
 import sys
 import tempfile
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 
 import streamlit as st
 
@@ -155,15 +155,45 @@ def list_documents():
     try: return get_vectorstore().list_documents()
     except Exception: return []
 
+def friendly_error(exc: Exception) -> str:
+    """Turn a low-level failure into one clear sentence for the user."""
+    text = str(exc)
+    low = text.lower()
+    if "groq_api_key" in low:
+        return "No Groq API key found. Add GROQ_API_KEY to the .env file and restart the app."
+    if "rate limit" in low or "429" in low:
+        return "The Groq rate limit was reached. Wait 60 seconds and try again."
+    if "connect" in low or "timeout" in low or "network" in low:
+        return "Could not reach the LLM service. Check your internet connection and try again."
+    return f"The answer failed: {text}"
+
+def render_sources(sources: list[dict[str, Any]]) -> None:
+    """Show the document pages an answer was built from."""
+    if not sources:
+        return
+    with st.expander(f"📚 Sources ({len(sources)})"):
+        for src in sources:
+            name = src.get("filename") or "unknown file"
+            page = src.get("page", "?")
+            st.markdown(f"**{name}** — page {page}")
+            snippet = str(src.get("snippet") or "").strip()
+            if snippet:
+                st.caption(snippet)
+
 def ingest_upload(uploaded_file):
     filename = Path(getattr(uploaded_file, "name", "document")).name
+    data = uploaded_file.getvalue()
+    if len(data) > settings.max_upload_bytes:
+        return False, f"File too large (max {settings.max_upload_mb} MB)."
     try:
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_path = Path(tmp_dir) / filename
-            tmp_path.write_bytes(uploaded_file.getvalue())
+            tmp_path.write_bytes(data)
             result = ingest_and_store(tmp_path)
+        if not result.get("chunks_added"):
+            return False, f"No readable text found in {filename}."
         return True, f"Ingested {filename} ({result.get('chunks_added')} chunks)."
-    except Exception as e: return False, str(e)
+    except Exception as e: return False, friendly_error(e)
 
 documents = list_documents()
 total_chunks = sum(int(doc.get("chunk_count", 0)) for doc in documents)
@@ -238,6 +268,7 @@ else:
     for msg in st.session_state.messages:
         with st.chat_message(msg["role"]):
             st.markdown(msg.get("content", ""))
+            render_sources(msg.get("sources") or [])
 
 # Chat Input
 chat_val = st.chat_input("Ask a question about your documents...")
@@ -252,16 +283,31 @@ if prompt:
     with st.chat_message("assistant"):
         ans_slot = st.empty()
         answer = ""
+        sources: list[dict[str, Any]] = []
         if not documents:
             answer = "⚠️ Please upload a document first."
             st.markdown(answer)
         else:
-            for event in get_pipeline().stream_answer(prompt):
-                if event.get("type") == "token":
-                    answer += event.get("token", "")
-                    ans_slot.markdown(f"{answer}▌")
-                elif event.get("type") == "done":
-                    ans_slot.markdown(answer)
-        
-    st.session_state.messages.append({"role": "assistant", "content": answer})
+            try:
+                for event in get_pipeline().stream_answer(prompt):
+                    kind = event.get("type")
+                    if kind == "sources":
+                        sources = event.get("sources") or []
+                    elif kind == "token":
+                        answer += event.get("token", "")
+                        ans_slot.markdown(f"{answer}▌")
+                    elif kind == "error":
+                        raise RuntimeError(event.get("detail") or "Unknown pipeline error")
+                    elif kind == "done":
+                        ans_slot.markdown(answer)
+            except Exception as exc:
+                message = friendly_error(exc)
+                answer = (answer + "\n\n" if answer else "") + f"⚠️ {message}"
+                ans_slot.markdown(answer)
+                sources = []
+            render_sources(sources)
+
+    st.session_state.messages.append(
+        {"role": "assistant", "content": answer, "sources": sources}
+    )
     st.rerun()
