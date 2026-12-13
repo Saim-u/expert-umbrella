@@ -1,0 +1,4 @@
+# Optional packages for RAGAS-based evaluation.
+# Install separately: pip install -r requirements-eval.txt
+ragas==0.4.3
+datasets==5.1.0
