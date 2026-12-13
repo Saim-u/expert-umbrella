@@ -61,8 +61,8 @@ def main() -> int:
 
     groq_status = "***" if settings.groq_key_configured else "NOT SET"
     print("Configuration:")
-    print(f"  LLM provider      : {settings.llm_provider}")
-    print(f"  LLM model         : {settings.llm_model}")
+    print(f"  LLM provider      : {settings.llm_provider} (offline needs no key)")
+    print(f"  LLM model         : {settings.llm_model or '(provider default)'}")
     print(f"  Ollama model      : {settings.ollama_model}")
     print(f"  Embedding model   : {settings.embedding_model}")
     print(f"  Reranker model    : {settings.reranker_model}")
@@ -84,8 +84,11 @@ def main() -> int:
             print(f"  - {folder}")
         return 1
 
-    if not settings.groq_key_configured and not settings.use_ollama:
-        print("\n[WARN] No GROQ_API_KEY set and USE_OLLAMA=false; LLM calls will fail until configured.")
+    if settings.llm_provider == "offline":
+        print(
+            "\n[INFO] Offline mode: answers quote your documents with citations. "
+            "Add a key in the app Settings for written answers."
+        )
 
     print("\n[OK] Phase 1 setup looks good.")
     return 0

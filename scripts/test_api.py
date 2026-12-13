@@ -79,8 +79,8 @@ def test_api():
     assert resp.status_code == 200
     print("[PASS]")
 
-    # 7. Ask (Only if API key or Ollama is ready)
-    can_ask = settings.groq_key_configured or settings.use_ollama
+    # 7. Ask. Offline mode answers too, by quoting the documents.
+    can_ask = True
     if can_ask:
         question = "What is this document about?"
         print(f"Testing POST /ask '{question}' ...", end=" ", flush=True)
