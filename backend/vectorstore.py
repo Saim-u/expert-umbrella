@@ -30,11 +30,20 @@ class VectorStore:
 
     def __init__(
         self,
-        persist_dir: str = settings.chroma_persist_dir,
+        persist_dir: str | None = None,
         collection_name: str = settings.chroma_collection,
     ) -> None:
-        """Open or create a persistent collection at ``persist_dir``."""
-        persist_path = Path(persist_dir).expanduser().resolve()
+        """Open or create a persistent collection at ``persist_dir``.
+
+        When no directory is given, the configured path is resolved against the
+        project root, so the store is the same no matter which directory the
+        process was started from.
+        """
+        persist_path = (
+            settings.chroma_path
+            if persist_dir is None
+            else Path(persist_dir).expanduser().resolve()
+        )
         persist_path.mkdir(parents=True, exist_ok=True)
 
         self.persist_dir = str(persist_path)
