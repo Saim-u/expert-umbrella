@@ -68,11 +68,12 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS configuration
+# CORS configuration. Browsers reject a wildcard origin together with
+# credentials, so credentials are only enabled for explicit origins.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
-    allow_credentials=True,
+    allow_credentials=settings.cors_origins.strip() != "*",
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -167,9 +168,11 @@ async def upload_document(file: UploadFile = File(...)):
         result = await asyncio.to_thread(ingest_and_store, dest_path)
     except Exception as e:
         logger.exception("Ingestion failed for %s", safe_name)
+        dest_path.unlink(missing_ok=True)
         raise HTTPException(status_code=500, detail=f"Ingestion error: {str(e)}")
 
     if result.get("chunks_added", 0) == 0:
+        dest_path.unlink(missing_ok=True)
         raise HTTPException(
             status_code=500,
             detail="Ingestion produced no chunks. The file might be empty or unreadable.",
