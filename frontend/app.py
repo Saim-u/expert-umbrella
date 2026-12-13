@@ -11,6 +11,7 @@ import streamlit as st
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from backend.config import settings
+from backend.llm import reset_llm_client
 from backend.rag_pipeline import get_pipeline
 from backend.vectorstore import get_vectorstore, ingest_and_store
 
@@ -146,6 +147,22 @@ def inject_css():
 inject_css()
 
 # ==========================================
+# 2b. API KEY FROM APP SECRETS (Streamlit Cloud)
+# ==========================================
+def _secret_groq_key() -> str:
+    """Read GROQ_API_KEY from the app secrets when the .env file has none."""
+    try:
+        return str(st.secrets.get("GROQ_API_KEY", "") or "").strip()
+    except Exception:
+        return ""
+
+if not settings.groq_key_configured and not settings.use_ollama:
+    _secret_value = _secret_groq_key()
+    if _secret_value:
+        settings.groq_api_key = _secret_value
+        reset_llm_client()
+
+# ==========================================
 # 3. STATE & HELPERS
 # ==========================================
 if "messages" not in st.session_state: st.session_state.messages = []
@@ -159,6 +176,10 @@ def friendly_error(exc: Exception) -> str:
     """Turn a low-level failure into one clear sentence for the user."""
     text = str(exc)
     low = text.lower()
+    if "offline mode has no llm" in low:
+        return "No LLM key is set. DocuChat quoted your documents instead. Add GROQ_API_KEY or run Ollama for written answers."
+    if "invalid api key" in low or "401" in low or "unauthorized" in low:
+        return "The Groq API key was rejected. Set a new GROQ_API_KEY and restart the app."
     if "groq_api_key" in low:
         return "No Groq API key found. Add GROQ_API_KEY to the .env file and restart the app."
     if "rate limit" in low or "429" in low:
@@ -204,6 +225,12 @@ total_chunks = sum(int(doc.get("chunk_count", 0)) for doc in documents)
 with st.sidebar:
     st.markdown("<h2 style='font-weight:800; margin-bottom:0;'>DocuChat</h2>", unsafe_allow_html=True)
     st.caption("AI Document Assistant")
+    if settings.use_ollama:
+        st.caption(f"Local model: {settings.ollama_model}")
+    elif settings.groq_key_configured:
+        st.caption(f"Model: {settings.llm_model}")
+    else:
+        st.caption("Offline mode: no API key. Answers quote your documents.")
     st.divider()
 
     if st.button("+ New Chat", use_container_width=True):
