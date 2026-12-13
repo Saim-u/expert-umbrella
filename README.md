@@ -12,6 +12,18 @@ Try the app here: **https://saim-doccu.streamlit.app/**
 
 You can upload a PDF, DOCX, or TXT file and ask questions about it.
 
+## 🔑 Runs With or Without an API Key
+
+DocuChat has three modes. It picks one from your settings:
+
+| Mode | Setup | Answer |
+| :--- | :--- | :--- |
+| **Groq** (best) | Set `GROQ_API_KEY` in `.env` or in the app secrets | The model writes a cited answer |
+| **Ollama** (free, local) | Install [Ollama](https://ollama.com), run `ollama pull llama3.2`, set `USE_OLLAMA=true` | The local model writes a cited answer |
+| **Offline** (no key) | Do nothing | DocuChat quotes the closest passages and cites page numbers |
+
+With no key at all, the app still starts and answers. Retrieval, embeddings and the reranker run on your machine. Only written, natural answers need a model.
+
 ## 🎯 Problem & Solution
 
 **Problem:** It takes a long time to find one detail inside personal documents such as PDF and DOCX files.
@@ -65,7 +77,7 @@ See detailed [System Architecture](docs/architecture.md).
     # Activate: source .venv/bin/activate (Linux/Mac) or .\.venv\Scripts\Activate.ps1 (Windows)
     pip install -r requirements.txt
     ```
-3.  **Configure:** Copy `.env.example` to `.env` and set `GROQ_API_KEY`.
+3.  **Configure (optional):** Copy `.env.example` to `.env`. Set `GROQ_API_KEY` for written answers, or leave it empty for offline mode.
 4.  **Run:**
     ```bash
     # The Streamlit UI runs the RAG pipeline in-process, so this one command is enough:
@@ -95,7 +107,7 @@ See detailed [System Architecture](docs/architecture.md).
 
 ## 🌐 Deployment
 
-*   Live frontend: [saim-doccu.streamlit.app](https://saim-doccu.streamlit.app/) on Streamlit Community Cloud. Set `GROQ_API_KEY` in the app secrets.
+*   Live frontend: [saim-doccu.streamlit.app](https://saim-doccu.streamlit.app/) on Streamlit Community Cloud. The app reads `GROQ_API_KEY` from the app secrets. Without a key it runs in offline mode.
 *   [Deploy Backend (Render)](docs/deploy_backend.md)
 *   [Deploy Frontend (HF Spaces)](docs/deploy_frontend.md)
 
