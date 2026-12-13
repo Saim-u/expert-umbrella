@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from backend.providers import PROVIDER_SPECS
 
 PROJECT_ROOT: Path = Path(__file__).resolve().parents[1]
 
@@ -20,10 +23,13 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    # LLM
+    # LLM. DocuChat is offline by default; a provider needs a key or a
+    # local Ollama server. The app Settings screen can override these.
+    llm_provider: str = "offline"
+    llm_api_key: str = ""
+    llm_model: str = ""
     groq_api_key: str = ""
     use_ollama: bool = False
-    llm_model: str = "llama-3.3-70b-versatile"
     ollama_model: str = "llama3.2"
     ollama_base_url: str = "http://localhost:11434"
 
@@ -75,10 +81,22 @@ class Settings(BaseSettings):
             else [o.strip() for o in self.cors_origins.split(",") if o.strip()]
         )
 
-    @property
-    def llm_provider(self) -> str:
-        """Name of the active LLM backend."""
-        return "ollama" if self.use_ollama else "groq"
+    def key_for(self, provider_id: str) -> str:
+        """Return the API key for a provider from settings or the environment."""
+        spec = PROVIDER_SPECS.get((provider_id or "").strip().lower())
+        if spec is None or not spec.key_env:
+            return ""
+        if self.llm_api_key.strip():
+            return self.llm_api_key.strip()
+        if spec.id == "groq" and self.groq_api_key.strip():
+            return self.groq_api_key.strip()
+        return (os.environ.get(spec.key_env) or "").strip()
+
+    def model_for(self, provider_id: str) -> str:
+        """Return the configured model, using it only for the chosen provider."""
+        if (provider_id or "").strip().lower() != self.llm_provider.strip().lower():
+            return ""
+        return self.llm_model.strip()
 
     @property
     def groq_key_configured(self) -> bool:
