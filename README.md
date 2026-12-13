@@ -1,16 +1,22 @@
 # 📚 DocuChat — RAG Chatbot on Your Documents
 
-[![Live Demo](https://img.shields.io/badge/🚀_Live_Demo-Click_Here-brightgreen?style=for-the-badge)](https://expert-umbrella-gwybrtmxtegekh6rzlbrc7.streamlit.app/)
+[![Live Demo](https://img.shields.io/badge/🚀_Live_Demo-Click_Here-brightgreen?style=for-the-badge)](https://saim-doccu.streamlit.app/)
 [![Python](https://img.shields.io/badge/python-3.10+-blue?style=for-the-badge&logo=python)]()
 [![License](https://img.shields.io/badge/license-MIT-green?style=for-the-badge)]()
 
 > 💬 Ask questions about your PDFs, DOCX, or TXT files and get grounded answers with source citations.
 
+## 🌐 Live Demo
+
+Try the app here: **https://saim-doccu.streamlit.app/**
+
+You can upload a PDF, DOCX, or TXT file and ask questions about it.
+
 ## 🎯 Problem & Solution
 
-**Problem:** Personal documents (PDF, DOCX) se specific information dhoondna time-consuming aur mushkil hota hai.
+**Problem:** It takes a long time to find one detail inside personal documents such as PDF and DOCX files.
 
-**Solution:** DocuChat ek RAG (Retrieval-Augmented Generation) based chatbot hai jo aapke documents ko ingest karke unke content ke basis par accurate, cited answers deta hai. Yeh hallucination ko rokta hai aur source citations ke saath verified information deta hai.
+**Solution:** DocuChat is a RAG (retrieval-augmented generation) chatbot. It reads your documents and answers from their content. The answer comes with source citations, so you can check it. This reduces hallucination.
 
 ![DocuChat UI](docs/screenshot.png)
 
@@ -18,8 +24,8 @@
 
 *   **Document Q&A:** Chat with uploaded PDF, DOCX, and TXT files.
 *   **Grounded Responses:** Answers are restricted to the provided context, with strict "I don't know" fallback.
-*   **Real-time Citations:** Every answer includes clickable citations to the source file and page.
-*   **Streaming UI:** Premium, dark-mode Streamlit interface with real-time SSE streaming.
+*   **Source Citations:** Every answer lists the source file, page, and text snippet it came from.
+*   **Streaming UI:** Dark-mode Streamlit interface with token-by-token answers. The backend also exposes an SSE endpoint (`/ask/stream`).
 *   **Production-Ready:** Optimized RAG pipeline with embedding and reranking.
 
 ## 🏗️ Architecture
@@ -35,7 +41,7 @@ See detailed [System Architecture](docs/architecture.md).
                                   |
                           +-----------------+
                           |    Groq LLM     |
-                          | (qwen/qwen3.8)  |
+                          |(qwen/qwen3.8-27b)|
                           +-----------------+
 ```
 
@@ -46,7 +52,7 @@ See detailed [System Architecture](docs/architecture.md).
 | Backend | FastAPI | High-performance API |
 | Embeddings | sentence-transformers | Local, free text embeddings |
 | Vector DB | ChromaDB | Persistent vector storage |
-| LLM | Groq (qwen/qwen3.8) | Fast grounded generation |
+| LLM | Groq (qwen/qwen3.8-27b) | Fast grounded generation |
 | Frontend | Streamlit | Reactive UI |
 | Evaluation | Ragas | Quality metrics |
 
@@ -62,15 +68,21 @@ See detailed [System Architecture](docs/architecture.md).
 3.  **Configure:** Copy `.env.example` to `.env` and set `GROQ_API_KEY`.
 4.  **Run:**
     ```bash
-    # Terminal 1: Backend
-    uvicorn backend.main:app --port 8000
-    # Terminal 2: Frontend
+    # The Streamlit UI runs the RAG pipeline in-process, so this one command is enough:
     streamlit run frontend/app.py
+
+    # Optional: the FastAPI backend for HTTP clients
+    uvicorn backend.main:app --port 8000
     ```
+5.  **(Optional) Load the demo documents:**
+    ```bash
+    python scripts/setup_demo_vectorstore.py
+    ```
+    This resets the vector store and ingests the files in `data/samples/` (6 chunks), so the app has data to answer from.
 
 ## 📊 Evaluation Results
 
-RAGAS evaluation script is fully implemented (`evaluation/eval_ragas.py`). Due to current package dependency conflicts in the local environment, a human-readable fallback is used to generate `evaluation/report.json` for manual review of context and answers. The metrics table below is a placeholder for production RAGAS deployment.
+`evaluation/eval_ragas.py` runs the real pipeline over `evaluation/sample_qa.json` and writes `evaluation/report.json` for manual review of answers and sources. It does not compute RAGAS metrics; the table below is a placeholder for a full RAGAS run. Install the optional evaluation packages first with `pip install -r requirements-eval.txt`.
 
 | Metric | Score |
 | --- | --- |
@@ -83,6 +95,7 @@ RAGAS evaluation script is fully implemented (`evaluation/eval_ragas.py`). Due t
 
 ## 🌐 Deployment
 
+*   Live frontend: [saim-doccu.streamlit.app](https://saim-doccu.streamlit.app/) on Streamlit Community Cloud. Set `GROQ_API_KEY` in the app secrets.
 *   [Deploy Backend (Render)](docs/deploy_backend.md)
 *   [Deploy Frontend (HF Spaces)](docs/deploy_frontend.md)
 
@@ -92,6 +105,8 @@ RAGAS evaluation script is fully implemented (`evaluation/eval_ragas.py`). Due t
 pytest -v
 python -m compileall backend frontend scripts tests evaluation
 ```
+
+`tests/` holds the test suite. The files in `scripts/` are manual check scripts, not pytest tests.
 
 ## 📝 License
 MIT.
