@@ -37,6 +37,73 @@ pasted in Settings stay in the browser session and are not written to disk. To
 keep a key across restarts, put it in `.env` or in the Streamlit app secrets as
 `LLM_PROVIDER` plus the key name above.
 
+### Sidebar LLM Settings (quick test)
+
+Open the **LLM Settings** expander in the sidebar to set a Groq key without
+editing code:
+
+*   **Mode**: `Auto`, `Groq`, `Ollama`, or `Offline`.
+*   **Groq API key**: password field. It goes into `os.environ["GROQ_API_KEY"]`
+    for this session and is masked in the UI.
+*   **Groq model**: default `llama-3.3-70b-versatile`. Click **Fetch models** to
+    list valid IDs from Groq `/v1/models`.
+*   **Test Connection**: sends a tiny prompt and shows OK or the error.
+*   **Apply / Save**: rebuilds the LLM client and pipeline with the new settings.
+
+A sidebar key is session-only. It is lost on refresh unless you also add it to
+Streamlit Secrets.
+
+### Streamlit Community Cloud Secrets
+
+For the live app, open **App settings → Secrets** and paste:
+
+```toml
+GROQ_API_KEY = "gsk_..."
+USE_OLLAMA = "false"
+LLM_MODEL = "llama-3.3-70b-versatile"
+```
+
+Save, click **Reboot app**, then hard refresh (**Ctrl+Shift+R** on
+Windows/Linux, **Cmd+Shift+R** on Mac). The app copies Secrets into `os.environ`
+before loading settings, so no code edit is needed. With only `GROQ_API_KEY`
+set, Groq turns on automatically. Keys are never printed or logged.
+
+Use a current Groq model: `llama-3.3-70b-versatile` (default),
+`llama-3.1-8b-instant`, `openai/gpt-oss-20b`, `openai/gpt-oss-120b`, or
+`qwen/qwen3-32b`. Old names such as `qwen/qwen3.8-27b` are not valid on Groq.
+The app replaces them with the default, and checks the model against Groq
+`/v1/models` when a key is present.
+
+With no key and `USE_OLLAMA=false`, DocuChat stays in extractive offline mode.
+Upload, chunking, retrieval, citations, and quoted answers all still work.
+The sidebar shows an amber badge: `Offline · Extractive mode (no LLM key)`.
+
+### Accounts and Guest Mode
+
+No sign-in is required. When no one is signed in, the sidebar shows **Guest**
+with a **Sign in** button. It never shows a personal name until that account
+signs in. Guests can still upload files and get answers.
+
+*   **Sign in / Create account:** open the sidebar **Sign in** dialog. A new
+    account needs a username or email, a password of at least 8 characters,
+    and an optional display name.
+*   **Signed in:** the sidebar shows the account name and a **Sign out**
+    button. Signing out clears the chat in this browser session.
+*   **Local storage:** accounts are saved in `data/users.json` as salted PBKDF2
+    password hashes. Plain passwords are never saved or logged. This file is
+    git-ignored.
+*   **Owner login on Streamlit Cloud:** the app filesystem can reset on
+    reboot. Add these to **App settings → Secrets** for a lasting owner login:
+
+    ```toml
+    APP_USERNAME = "owner"
+    APP_PASSWORD = "a-long-secret"
+    APP_DISPLAY_NAME = "Your Name"
+    ```
+
+    Then sign in with that username and password. Set `AUTH_USERS_FILE` to
+    change the local account file path.
+
 ## 🎯 Problem & Solution
 
 **Problem:** It takes a long time to find one detail inside personal documents such as PDF and DOCX files.
@@ -121,7 +188,7 @@ See detailed [System Architecture](docs/architecture.md).
 
 ## 🌐 Deployment
 
-*   Live frontend: [saim-doccu.streamlit.app](https://saim-doccu.streamlit.app/) on Streamlit Community Cloud. The app runs offline by default. Each visitor can paste their own key in ⚙ Settings, or the owner can set `LLM_PROVIDER` and a provider key in the app secrets.
+*   Live frontend: [saim-doccu.streamlit.app](https://saim-doccu.streamlit.app/) on Streamlit Community Cloud. The app runs offline by default. Each visitor can paste their own key in ⚙ Settings or the sidebar LLM Settings expander, or the owner can set `GROQ_API_KEY`, `USE_OLLAMA`, and `LLM_MODEL` in the app Secrets (see above).
 *   [Deploy Backend (Render)](docs/deploy_backend.md)
 *   [Deploy Frontend (HF Spaces)](docs/deploy_frontend.md)
 
