@@ -8,6 +8,7 @@ answers then come from that provider. Ollama runs locally with no key.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
 import json
 import logging
 from typing import Any, Generator
@@ -25,6 +26,13 @@ OFFLINE_MESSAGE = (
     "written answers."
 )
 
+GROQ_BASE_URL = PROVIDER_SPECS["groq"].base_url
+GROQ_DEFAULT_MODEL = PROVIDER_SPECS["groq"].default_model
+GROQ_FALLBACK_MODELS = tuple(PROVIDER_SPECS["groq"].models)
+# Model names from older docs/configs that do not exist on Groq.
+UNSUPPORTED_MODELS = frozenset({"qwen/qwen3.8-27b"})
+_GROQ_MODEL_CACHE: dict[str, list[str]] = {}
+
 
 @dataclass
 class LLMResponse:
@@ -38,6 +46,87 @@ class LLMResponse:
 
 class LLMError(RuntimeError):
     """An LLM failure with a message that is safe to show to the user."""
+
+
+def normalize_model(provider: str | None, model: str | None) -> str:
+    """Return a safe model name for one provider."""
+    provider_id = (provider or "").strip().lower()
+    spec = PROVIDER_SPECS.get(provider_id)
+    candidate = (model or "").strip()
+    if spec is None:
+        return candidate
+    if provider_id == "groq" and candidate in UNSUPPORTED_MODELS:
+        return spec.default_model
+    return candidate or spec.default_model
+
+
+def list_groq_models(
+    api_key: str, *, use_cache: bool = True, timeout: float = 10.0
+) -> list[str]:
+    """Return the model IDs Groq accepts for this key."""
+    key = (api_key or "").strip()
+    if not key:
+        raise LLMError("Add a Groq API key first.")
+    cache_key = hashlib.sha256(key.encode("utf-8")).hexdigest()[:16]
+    if use_cache and cache_key in _GROQ_MODEL_CACHE:
+        return list(_GROQ_MODEL_CACHE[cache_key])
+    try:
+        response = requests.get(
+            f"{GROQ_BASE_URL}/models",
+            headers={"Authorization": f"Bearer {key}"},
+            timeout=timeout,
+        )
+    except requests.RequestException as exc:
+        raise LLMError(
+            "Could not reach Groq. Check your internet connection."
+        ) from exc
+    if response.status_code in (401, 403):
+        raise LLMError("Groq rejected the API key. Paste a valid key.")
+    if response.status_code >= 400:
+        raise LLMError(
+            f"Groq returned HTTP {response.status_code} while listing models."
+        )
+    try:
+        data = response.json()
+    except ValueError as exc:
+        raise LLMError("Groq sent a model list DocuChat could not read.") from exc
+    models = sorted(
+        {
+            str(item.get("id") or "").strip()
+            for item in (data.get("data") or [])
+            if isinstance(item, dict) and item.get("id")
+        }
+    )
+    if not models:
+        raise LLMError("Groq returned no models for this key.")
+    _GROQ_MODEL_CACHE[cache_key] = models
+    return list(models)
+
+
+def ensure_valid_groq_model(
+    api_key: str, model: str | None
+) -> tuple[str, list[str] | None]:
+    """Return a model Groq accepts, falling back to a safe default.
+
+    Returns ``(model, available)``. When there is no key or the network call
+    fails, the chosen model is returned unchanged so offline use is not blocked.
+    """
+    chosen = normalize_model("groq", model)
+    key = (api_key or "").strip()
+    if not key:
+        return chosen, None
+    try:
+        available = list_groq_models(key)
+    except LLMError:
+        return chosen, None
+    if chosen in available:
+        return chosen, available
+    if GROQ_DEFAULT_MODEL in available:
+        return GROQ_DEFAULT_MODEL, available
+    for option in GROQ_FALLBACK_MODELS:
+        if option in available:
+            return option, available
+    return available[0], available
 
 
 def _messages(prompt: str, system: str | None) -> list[dict[str, str]]:
@@ -72,7 +161,8 @@ class LLMClient:
         spec: ProviderSpec = PROVIDER_SPECS[requested]
         self.requested_provider = requested
         self.api_key = (settings.key_for(requested) if api_key is None else api_key).strip()
-        chosen_model = (model or settings.model_for(requested) or spec.default_model).strip()
+        raw_model = model or settings.model_for(requested) or spec.default_model
+        chosen_model = normalize_model(requested, raw_model)
 
         # A hosted provider without a key falls back to offline, so the app
         # still answers with quoted text instead of an error page.
@@ -547,7 +637,17 @@ class LLMClient:
             raise LLMError(
                 f"{label} rate limit reached. Wait a minute, or switch provider in Settings."
             )
-        if status == 404 or (status == 400 and "model" in low):
+        if (
+            status == 404
+            or "model_not_found" in low
+            or (status == 400 and "model" in low)
+        ):
+            if self.provider == "groq":
+                options = ", ".join(GROQ_FALLBACK_MODELS)
+                raise LLMError(
+                    f"Model '{self.model}' not found on Groq. "
+                    f"Valid options include: {options}."
+                )
             raise LLMError(
                 f"{label} does not accept the model '{self.model}'. "
                 "Choose another model in Settings."
