@@ -40,6 +40,8 @@ vectorstore/*/
 !vectorstore/.gitkeep
 data/uploads/*
 !data/uploads/.gitkeep
+data/users.json
+data/users.json.tmp
 data/samples/*
 !data/samples/.gitkeep
 
