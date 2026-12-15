@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Generator
 
-from backend.llm import LLMClient, get_llm_client
+from backend.llm import LLMClient, get_llm_client, reset_llm_client
 from backend.offline_answer import build_offline_answer, stream_offline_answer
 from backend.retriever import Retriever, get_retriever
 
@@ -146,3 +146,10 @@ def get_pipeline() -> RAGPipeline:
     if _pipeline is None:
         _pipeline = RAGPipeline()
     return _pipeline
+
+
+def reset_llm_state() -> None:
+    """Drop cached LLM client and pipeline so new settings take effect."""
+    global _pipeline
+    _pipeline = None
+    reset_llm_client()
